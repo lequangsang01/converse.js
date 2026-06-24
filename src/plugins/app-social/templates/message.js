@@ -20,6 +20,17 @@ export default (el) => {
                 ${time
                     ? html`<time class="social-post__time" datetime="${time}">${dayjs(time).format('lll')}</time>`
                     : ''}
+                ${m.get('is_mine')
+                    ? html`<button
+                          type="button"
+                          class="social-post__action"
+                          title="${__('Delete')}"
+                          aria-label="${__('Delete')}"
+                          @click=${() => el.onRetract()}
+                      >
+                          <converse-icon size="1em" class="fa fa-trash-alt"></converse-icon>
+                      </button>`
+                    : ''}
             </header>
             <div class="social-post__body">${m.get('body') ?? ''}</div>
         </article>

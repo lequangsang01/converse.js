@@ -2,7 +2,7 @@
  * @copyright The Converse.js contributors
  * @license Mozilla Public License (MPLv2)
  */
-import { api } from '@converse/headless';
+import { api, PubSubFeed } from '@converse/headless';
 import { CustomElement } from 'shared/components/element.js';
 import tplCompose from './templates/compose.js';
 
@@ -13,8 +13,7 @@ import tplCompose from './templates/compose.js';
 export default class SocialCompose extends CustomElement {
     static get properties() {
         return {
-            /** @type {import('@converse/headless').PubSubFeed} */
-            model: { type: Object },
+            model: { type: PubSubFeed },
         };
     }
 

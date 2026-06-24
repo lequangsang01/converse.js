@@ -68,4 +68,48 @@ describe('The social feed', function () {
             expect(textarea.value).toBe('');
         }),
     );
+
+    it(
+        'deletes an own post via the delete button',
+        mock.initConverse(converse, [], {}, async function (_converse) {
+            await mock.waitForRoster(_converse, 'current', 0);
+            const { api } = _converse;
+            const bare_jid = _converse.bare_jid;
+
+            const el = document.createElement('converse-social-feed');
+            document.querySelector('#conversejs').appendChild(el);
+            await u.waitUntil(() => el.querySelector('.social-compose__textarea'));
+
+            _converse.api.connection.get()._dataRecv(
+                mock.createRequest(
+                    _converse,
+                    stx`
+                <message xmlns="jabber:client" from="${bare_jid}" to="${bare_jid}" type="headline">
+                  <event xmlns="${PUBSUB_EVENT}">
+                    <items node="${MICROBLOG_NODE}">
+                      <item id="post-1" publisher="${bare_jid}">
+                        <entry xmlns="${ATOM}">
+                          <title type="text">a doomed post</title>
+                          <id>tag:montague.lit,2024-01-01:posts-post-1</id>
+                          <published>2024-01-01T18:30:02Z</published>
+                          <updated>2024-01-01T18:30:02Z</updated>
+                        </entry>
+                      </item>
+                    </items>
+                  </event>
+                </message>`,
+                ),
+            );
+
+            const delete_button = await u.waitUntil(() => el.querySelector('.social-post__action'));
+            vi.spyOn(api, 'confirm').mockResolvedValue(true);
+            const retract = vi.spyOn(api.pubsub, 'retract').mockResolvedValue(undefined);
+
+            delete_button.click();
+
+            await u.waitUntil(() => retract.mock.calls.length === 1);
+            expect(retract).toHaveBeenCalledWith(bare_jid, MICROBLOG_NODE, 'post-1');
+            await u.waitUntil(() => el.querySelector('.social-post') === null);
+        }),
+    );
 });

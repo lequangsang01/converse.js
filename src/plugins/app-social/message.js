@@ -2,7 +2,8 @@
  * @copyright The Converse.js contributors
  * @license Mozilla Public License (MPLv2)
  */
-import { api } from '@converse/headless';
+import { api, PubSubMessage } from '@converse/headless';
+import { __ } from 'i18n';
 import { CustomElement } from 'shared/components/element.js';
 import { attrSignal } from 'shared/signals.js';
 import tplMessage from './templates/message.js';
@@ -16,8 +17,7 @@ import tplMessage from './templates/message.js';
 export default class SocialMessage extends CustomElement {
     static get properties() {
         return {
-            /** @type {import('@converse/headless').PubSubMessage} */
-            model: { type: Object },
+            model: { type: PubSubMessage },
         };
     }
 
@@ -29,6 +29,17 @@ export default class SocialMessage extends CustomElement {
 
     render() {
         return tplMessage(this);
+    }
+
+    /**
+     * Delete one of our own posts, after confirmation. Retracts the item from
+     * the node and removes the local copy.
+     */
+    async onRetract() {
+        const result = await api.confirm(__('Confirm'), __('Are you sure you want to delete this post?'));
+        if (!result) return;
+        const feed = this.model.collection?.feed;
+        await feed?.retractPost(this.model.get('id'));
     }
 
     /**
