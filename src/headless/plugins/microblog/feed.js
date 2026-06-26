@@ -59,10 +59,18 @@ class PubSubFeed extends Model {
     /**
      * Parse incoming PubSub `<item>` elements into posts and add/merge them into
      * the feed. Used both for retrieve-items backfill and live PEP events.
+     *
+     * Awaits `messages.hydrated` first: the messages collection hydrates from
+     * offline storage asynchronously and resets to the stored set, which would
+     * otherwise wipe items added inside the hydration window (e.g. a live PEP
+     * post arriving right after we follow a contact, before its empty cache has
+     * loaded). `hydrated` resolves once and then stays resolved, so this is a
+     * no-op after the initial hydration.
      * @param {Element[]} items
-     * @returns {import('./message').default[]}
+     * @returns {Promise<import('./message').default[]>}
      */
-    addItems(items) {
+    async addItems(items) {
+        await this.messages.hydrated;
         return items
             .map((item) => {
                 try {
@@ -90,7 +98,7 @@ class PubSubFeed extends Model {
             log.error(e);
             return;
         }
-        this.addItems(result.items);
+        await this.addItems(result.items);
     }
 
     /**
@@ -140,7 +148,7 @@ class PubSubFeed extends Model {
 
         // Optimistically render our own post; the PEP echo (if any) will merge
         // by id rather than duplicate.
-        this.addItems([item.tree()]);
+        await this.addItems([item.tree()]);
     }
 }
 
